@@ -22,25 +22,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - id: tp1
         uses: classroom-resources/autograding-command-grader@v1
-        with: { test-name: TP1, command: pnpm verify --only tp1, timeout: 5, max-score: 10 }
+        with: { test-name: TP1, command: node scripts/verify.ts --only tp1, timeout: 5, max-score: 10 }
       - id: tp2
         uses: classroom-resources/autograding-command-grader@v1
-        with: { test-name: TP2, command: pnpm verify --only tp2, timeout: 5, max-score: 10 }
+        with: { test-name: TP2, command: node scripts/verify.ts --only tp2, timeout: 5, max-score: 10 }
       - id: tp3
         uses: classroom-resources/autograding-command-grader@v1
-        with: { test-name: TP3, command: pnpm verify --only tp3, timeout: 5, max-score: 10 }
+        with: { test-name: TP3, command: node scripts/verify.ts --only tp3, timeout: 5, max-score: 10 }
       - id: tp4
         uses: classroom-resources/autograding-command-grader@v1
-        with: { test-name: TP4, command: pnpm verify --only tp4, timeout: 5, max-score: 10 }
+        with: { test-name: TP4, command: node scripts/verify.ts --only tp4, timeout: 5, max-score: 10 }
       - id: tp5
         uses: classroom-resources/autograding-command-grader@v1
-        with: { test-name: TP5, command: pnpm verify --only tp5, timeout: 5, max-score: 10 }
+        with: { test-name: TP5, command: node scripts/verify.ts --only tp5, timeout: 5, max-score: 10 }
       - id: tp6
         uses: classroom-resources/autograding-command-grader@v1
-        with: { test-name: TP6, command: pnpm verify --only tp6, timeout: 5, max-score: 10 }
+        with: { test-name: TP6, command: node scripts/verify.ts --only tp6, timeout: 5, max-score: 10 }
       - id: dashboard
         uses: classroom-resources/autograding-command-grader@v1
-        with: { test-name: Dashboard React, command: pnpm verify:dashboard, timeout: 5, max-score: 10 }
+        with: { test-name: Dashboard React, command: cd client && ./node_modules/.bin/vitest run, timeout: 5, max-score: 10 }
       - uses: classroom-resources/autograding-grading-reporter@v1
         env:
           TP1_RESULTS: ${{ steps.tp1.outputs.result }}
