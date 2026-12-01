@@ -1,0 +1,7 @@
+packages:
+  - client
+
+# pnpm n'exécute pas les scripts d'installation des dépendances sans accord
+# explicite : on autorise esbuild (utilisé par Vite et VitePress).
+allowBuilds:
+  esbuild: true

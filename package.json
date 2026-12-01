@@ -1,0 +1,48 @@
+{
+  "name": "arena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Arena : serveur de matchmaking (projet TP R6.05 Développement avancé NodeJS)",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@11.6.0",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "verify": "node scripts/verify.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "seed": "node src/cli/seed.ts",
+    "import:history": "node src/cli/import-history.ts",
+    "client": "pnpm --dir client dev",
+    "client:build": "pnpm --dir client build",
+    "verify:dashboard": "pnpm --dir client verify",
+    "bots": "node tools/bots.ts",
+    "mock": "node tools/mock-server.ts",
+    "generate:history": "node tools/generate-history.ts",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/websocket": "^11.3.7",
+    "@sinclair/typebox": "^0.34.52",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^24.19.4",
+    "@types/ws": "^8.18.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "mermaid": "^12.4.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitepress": "^1.6.4",
+    "vitepress-plugin-mermaid": "^2.0.17"
+  }
+}

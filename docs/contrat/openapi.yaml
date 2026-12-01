@@ -1,0 +1,537 @@
+openapi: 3.1.0
+info:
+  title: Arena — API REST
+  version: 1.0.0
+  description: |
+    Contrat REST du serveur de matchmaking **Arena** (TP1, TP2, TP5, TP6).
+
+    Le temps réel (WebSocket `/ws`, SSE `/events/*`) est décrit dans
+    [`protocole-temps-reel.md`](./protocole-temps-reel.md).
+
+    **Conventions**
+    - Corps JSON en UTF-8, dates au format ISO 8601 UTC (`2026-03-14T09:26:53.589Z`).
+    - Toutes les erreurs ont la même forme : `{ "error": { "code", "message" } }` (schéma `Error`).
+    - Un joueur est identifié par son `id` (UUID) ; son `name` est unique.
+    - Elo initial : 1200. Un seul Elo pour les deux modes.
+    - CORS : l'origine `http://localhost:8080` (client web) est autorisée.
+
+    **Authentification (TP6)** — active uniquement quand l'application est construite avec
+    `buildApp({ auth: { jwtSecret } })`. Dans ce cas :
+    - `POST /players` répond **404** (on s'inscrit via `POST /auth/register`) ;
+    - `POST /matches` et `/admin/*` exigent `Authorization: Bearer <token>` (sinon 401) ;
+    - les routes de lecture restent publiques.
+    Sans option `auth`, aucune route n'exige de token.
+servers:
+  - url: http://localhost:3000
+    description: Serveur local (ou `pnpm mock`)
+tags:
+  - name: Santé
+  - name: Joueurs
+    description: TP1 / TP2
+  - name: Matchs
+    description: TP1 / TP2
+  - name: Classement
+    description: TP1 (JSON), TP5 (CSV)
+  - name: Administration
+    description: TP5
+  - name: Authentification
+    description: TP6
+
+paths:
+  /health:
+    get:
+      tags: [Santé]
+      summary: Vérifie que le serveur répond
+      operationId: getHealth
+      responses:
+        '200':
+          description: Serveur opérationnel
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+
+  /players:
+    post:
+      tags: [Joueurs]
+      summary: Crée un joueur (mode sans authentification)
+      description: |
+        Crée un joueur avec un Elo de 1200 et des compteurs à zéro.
+        **Désactivée (404) quand l'authentification est active** : utiliser `POST /auth/register`.
+      operationId: createPlayer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePlayerBody' }
+            example: { name: alice_42 }
+      responses:
+        '201':
+          description: Joueur créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Player' }
+              example: { id: 3f0c1e9a-6a2b-4c7d-9e51-2b8f0d6a4c11, name: alice_42, elo: 1200, wins: 0, losses: 0, draws: 0, disputes: 0 }
+        '400': { $ref: '#/components/responses/Validation' }
+        '404':
+          description: Route désactivée (authentification active)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /players/{id}:
+    get:
+      tags: [Joueurs]
+      summary: Profil d'un joueur
+      operationId: getPlayer
+      parameters:
+        - $ref: '#/components/parameters/PlayerId'
+      responses:
+        '200':
+          description: Le joueur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Player' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /players/{id}/matches:
+    get:
+      tags: [Joueurs]
+      summary: Historique des matchs d'un joueur (plus récent d'abord)
+      description: Contient les matchs terminés **et** contestés auxquels le joueur a participé.
+      operationId: getPlayerMatches
+      parameters:
+        - $ref: '#/components/parameters/PlayerId'
+      responses:
+        '200':
+          description: Liste des matchs, triée par `playedAt` décroissant
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MatchRecord' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /players/{id}/elo-history:
+    get:
+      tags: [Joueurs]
+      summary: Évolution de l'Elo d'un joueur
+      description: |
+        Points triés par date croissante. Le **premier point** est l'Elo initial (1200) à la date
+        de création du joueur, puis un point par match terminé (pas de point pour un match contesté).
+      operationId: getPlayerEloHistory
+      parameters:
+        - $ref: '#/components/parameters/PlayerId'
+      responses:
+        '200':
+          description: Historique
+          content:
+            application/json:
+              schema:
+                type: array
+                minItems: 1
+                items: { $ref: '#/components/schemas/EloPoint' }
+              example:
+                - { at: '2026-03-01T10:00:00.000Z', elo: 1200 }
+                - { at: '2026-03-01T10:05:12.000Z', elo: 1216 }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /leaderboard:
+    get:
+      tags: [Classement]
+      summary: Classement paginé
+      description: Trié par Elo décroissant, puis par nom croissant. `rank` commence à 1 pour le premier de la page 1.
+      operationId: getLeaderboard
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Une page du classement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeaderboardPage' }
+              example:
+                items:
+                  - { rank: 1, id: 3f0c1e9a-6a2b-4c7d-9e51-2b8f0d6a4c11, name: alice_42, elo: 1264, wins: 4, losses: 0, draws: 1 }
+                  - { rank: 2, id: 9b2d7c1e-0f3a-4e8b-a6d2-5c1e7f9a3b20, name: bob, elo: 1216, wins: 2, losses: 1, draws: 0 }
+                page: 1
+                pageSize: 20
+                total: 2
+        '400': { $ref: '#/components/responses/Validation' }
+
+  /leaderboard.csv:
+    get:
+      tags: [Classement]
+      summary: Export CSV du classement complet (TP5, en stream)
+      description: |
+        Une ligne d'en-tête `rank,name,elo` puis une ligne par joueur, dans l'ordre du classement.
+        La réponse est produite **en stream** (pas de chargement de tout le classement en mémoire).
+      operationId: getLeaderboardCsv
+      responses:
+        '200':
+          description: Fichier CSV
+          content:
+            text/csv:
+              schema: { type: string }
+              example: |
+                rank,name,elo
+                1,alice_42,1264
+                2,bob,1216
+
+  /matches:
+    post:
+      tags: [Matchs]
+      summary: Enregistre un match (saisie manuelle / administration)
+      description: |
+        Enregistre un match terminé et met à jour l'Elo et les compteurs de tous les participants,
+        **en une seule transaction** (TP2). Les matchs joués via le WebSocket sont enregistrés
+        par le serveur lui-même, sans passer par cette route.
+
+        Validation : `teamA` et `teamB` contiennent des **id** de joueurs ; 1 joueur par équipe en
+        `1v1`, 2 en `2v2` ; aucun joueur en double (ni dans une équipe, ni entre les deux).
+
+        TP6 : exige `Authorization: Bearer <token>` quand l'authentification est active.
+      operationId: createMatch
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateMatchBody' }
+            example:
+              mode: 1v1
+              teamA: [3f0c1e9a-6a2b-4c7d-9e51-2b8f0d6a4c11]
+              teamB: [9b2d7c1e-0f3a-4e8b-a6d2-5c1e7f9a3b20]
+              scoreA: 1
+      responses:
+        '201':
+          description: Match enregistré
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [match]
+                properties:
+                  match: { $ref: '#/components/schemas/MatchRecord' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/import:
+    post:
+      tags: [Administration]
+      summary: Importe un historique de matchs CSV (TP5, lu en stream)
+      description: |
+        Le corps est un fichier CSV **lu en stream** (jamais entièrement en mémoire) :
+
+        ```
+        playedAt,mode,teamA,teamB,scoreA
+        2026-01-01T00:00:07.000Z,1v1,player_00042,player_01337,1
+        2026-01-01T00:00:19.000Z,2v2,player_00007|player_00450,player_02001|player_00003,0.5
+        ```
+
+        - En-tête obligatoire. Équipes = **noms** de joueurs séparés par `|`.
+        - Les joueurs inconnus sont créés (Elo 1200).
+        - Les matchs sont rejoués dans l'ordre du fichier, avec le calcul d'Elo du serveur.
+        - Une ligne invalide (colonnes, date, mode, taille d'équipe, doublon, nom, score) est
+          **comptée dans `invalid` et ignorée** ; l'import continue.
+
+        TP6 : exige `Authorization: Bearer <token>` quand l'authentification est active.
+      operationId: importHistory
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema: { type: string }
+      responses:
+        '200':
+          description: Bilan de l'import
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportResult' }
+              example: { imported: 500000, invalid: 492, players: 5000, durationMs: 8123 }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/register:
+    post:
+      tags: [Authentification]
+      summary: Inscription (TP6)
+      description: Crée le joueur (Elo 1200) et renvoie un JWT. Répond 404 si l'authentification n'est pas active.
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+            example: { name: alice_42, password: correct-horse-battery }
+      responses:
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player, token]
+                properties:
+                  player: { $ref: '#/components/schemas/Player' }
+                  token: { type: string, description: JWT HS256 }
+        '400': { $ref: '#/components/responses/Validation' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /auth/login:
+    post:
+      tags: [Authentification]
+      summary: Connexion (TP6)
+      description: |
+        Renvoie un JWT. **Limité à 5 tentatives par minute et par adresse IP** (au-delà : 429).
+        Répond 404 si l'authentification n'est pas active.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200':
+          description: Connecté
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: { type: string, description: JWT HS256 }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PlayerId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+      description: Id du joueur (UUID)
+
+  schemas:
+    Mode:
+      type: string
+      enum: ['1v1', '2v2']
+    Score:
+      description: Score de l'équipe A (1 = victoire de A, 0 = victoire de B, 0.5 = nul)
+      type: number
+      enum: [0, 0.5, 1]
+    PlayerName:
+      type: string
+      minLength: 2
+      maxLength: 20
+      pattern: '^[a-zA-Z0-9_-]+$'
+
+    Player:
+      type: object
+      additionalProperties: false
+      required: [id, name, elo, wins, losses, draws, disputes]
+      properties:
+        id: { type: string }
+        name: { $ref: '#/components/schemas/PlayerName' }
+        elo: { type: integer }
+        wins: { type: integer, minimum: 0 }
+        losses: { type: integer, minimum: 0 }
+        draws: { type: integer, minimum: 0 }
+        disputes: { type: integer, minimum: 0, description: Nombre de matchs contestés }
+
+    CreatePlayerBody:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { $ref: '#/components/schemas/PlayerName' }
+
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [name, password]
+      properties:
+        name: { $ref: '#/components/schemas/PlayerName' }
+        password: { type: string, minLength: 8 }
+
+    LeaderboardEntry:
+      type: object
+      additionalProperties: false
+      required: [rank, id, name, elo, wins, losses, draws]
+      properties:
+        rank: { type: integer, minimum: 1 }
+        id: { type: string }
+        name: { type: string }
+        elo: { type: integer }
+        wins: { type: integer }
+        losses: { type: integer }
+        draws: { type: integer }
+
+    LeaderboardPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/LeaderboardEntry' }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0, description: Nombre total de joueurs }
+
+    EloPoint:
+      type: object
+      additionalProperties: false
+      required: [at, elo]
+      properties:
+        at: { type: string, format: date-time }
+        elo: { type: integer }
+
+    EloChange:
+      type: object
+      additionalProperties: false
+      required: [before, after]
+      properties:
+        before: { type: integer }
+        after: { type: integer }
+
+    MatchRecord:
+      type: object
+      additionalProperties: false
+      required: [id, mode, teamA, teamB, scoreA, status, playedAt, eloChanges]
+      properties:
+        id: { type: string }
+        mode: { $ref: '#/components/schemas/Mode' }
+        teamA:
+          type: array
+          items: { type: string }
+          description: Id des joueurs de l'équipe A
+        teamB:
+          type: array
+          items: { type: string }
+        scoreA:
+          description: '`null` pour un match contesté'
+          oneOf:
+            - $ref: '#/components/schemas/Score'
+            - type: 'null'
+        status:
+          type: string
+          enum: [finished, disputed]
+        playedAt: { type: string, format: date-time }
+        eloChanges:
+          type: object
+          description: |
+            Une entrée par participant (clé = id du joueur). Pour un match contesté,
+            `before` = `after` (aucun changement d'Elo).
+          additionalProperties: { $ref: '#/components/schemas/EloChange' }
+      example:
+        id: 7d1f3c2a-9e4b-4a51-8c6d-0b2e5f7a9c13
+        mode: 1v1
+        teamA: [3f0c1e9a-6a2b-4c7d-9e51-2b8f0d6a4c11]
+        teamB: [9b2d7c1e-0f3a-4e8b-a6d2-5c1e7f9a3b20]
+        scoreA: 1
+        status: finished
+        playedAt: '2026-03-01T10:05:12.000Z'
+        eloChanges:
+          3f0c1e9a-6a2b-4c7d-9e51-2b8f0d6a4c11: { before: 1200, after: 1216 }
+          9b2d7c1e-0f3a-4e8b-a6d2-5c1e7f9a3b20: { before: 1200, after: 1184 }
+
+    CreateMatchBody:
+      type: object
+      additionalProperties: false
+      required: [mode, teamA, teamB, scoreA]
+      properties:
+        mode: { $ref: '#/components/schemas/Mode' }
+        teamA:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items: { type: string }
+        teamB:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items: { type: string }
+        scoreA: { $ref: '#/components/schemas/Score' }
+
+    ImportResult:
+      type: object
+      additionalProperties: false
+      required: [imported, invalid, players, durationMs]
+      properties:
+        imported: { type: integer, description: Matchs valides importés }
+        invalid: { type: integer, description: Lignes invalides ignorées }
+        players: { type: integer, description: Joueurs créés pendant l'import }
+        durationMs: { type: integer }
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [NOT_FOUND, VALIDATION, CONFLICT, UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, INTERNAL]
+            message:
+              type: string
+              description: Message lisible (en français), destiné aux humains
+
+  responses:
+    Validation:
+      description: Requête invalide (corps, paramètres, règles métier)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: VALIDATION, message: 'name : 2 à 20 caractères parmi a-z A-Z 0-9 _ -' } }
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: NOT_FOUND, message: Joueur introuvable } }
+    Conflict:
+      description: Nom déjà pris
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: CONFLICT, message: Ce nom est déjà pris } }
+    Unauthorized:
+      description: Token absent ou invalide, ou identifiants incorrects
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: UNAUTHORIZED, message: Identifiants invalides } }
+    RateLimited:
+      description: Trop de requêtes
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: RATE_LIMITED, message: 'Trop de tentatives, réessayez dans une minute' } }

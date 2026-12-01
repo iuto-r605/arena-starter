@@ -1,0 +1,54 @@
+name: Arena - Autograding
+
+on: [push, workflow_dispatch]
+
+permissions:
+  checks: write
+  actions: read
+  contents: read
+
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      # Installe la racine et le workspace client/ (nécessaire pour le dashboard).
+      - run: pnpm install --frozen-lockfile
+      - id: tp1
+        uses: classroom-resources/autograding-command-grader@v1
+        with: { test-name: TP1, command: pnpm verify --only tp1, timeout: 5, max-score: 10 }
+      - id: tp2
+        uses: classroom-resources/autograding-command-grader@v1
+        with: { test-name: TP2, command: pnpm verify --only tp2, timeout: 5, max-score: 10 }
+      - id: tp3
+        uses: classroom-resources/autograding-command-grader@v1
+        with: { test-name: TP3, command: pnpm verify --only tp3, timeout: 5, max-score: 10 }
+      - id: tp4
+        uses: classroom-resources/autograding-command-grader@v1
+        with: { test-name: TP4, command: pnpm verify --only tp4, timeout: 5, max-score: 10 }
+      - id: tp5
+        uses: classroom-resources/autograding-command-grader@v1
+        with: { test-name: TP5, command: pnpm verify --only tp5, timeout: 5, max-score: 10 }
+      - id: tp6
+        uses: classroom-resources/autograding-command-grader@v1
+        with: { test-name: TP6, command: pnpm verify --only tp6, timeout: 5, max-score: 10 }
+      - id: dashboard
+        uses: classroom-resources/autograding-command-grader@v1
+        with: { test-name: Dashboard React, command: pnpm verify:dashboard, timeout: 5, max-score: 10 }
+      - uses: classroom-resources/autograding-grading-reporter@v1
+        env:
+          TP1_RESULTS: ${{ steps.tp1.outputs.result }}
+          TP2_RESULTS: ${{ steps.tp2.outputs.result }}
+          TP3_RESULTS: ${{ steps.tp3.outputs.result }}
+          TP4_RESULTS: ${{ steps.tp4.outputs.result }}
+          TP5_RESULTS: ${{ steps.tp5.outputs.result }}
+          TP6_RESULTS: ${{ steps.tp6.outputs.result }}
+          DASHBOARD_RESULTS: ${{ steps.dashboard.outputs.result }}
+        with:
+          runners: tp1,tp2,tp3,tp4,tp5,tp6,dashboard
