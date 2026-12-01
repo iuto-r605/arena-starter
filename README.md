@@ -6,6 +6,20 @@ moteur de matchmaking, ready check, Elo, temps réel, imports massifs, sécurit�
 
 Les **énoncés** sont dans `docs/` (site VitePress) : `pnpm docs:dev` puis http://localhost:5173.
 
+## Récupérer votre dépôt (au début du TP1, en binôme)
+
+Un seul membre du binôme crée le dépôt :
+
+1. En haut de cette page GitHub : **Use this template → Create a new repository**.
+2. Propriétaire : **votre compte** ; nom : `r605-arena` ; visibilité : **Private**.
+3. **Settings → Collaborators → Add people** : ajoutez votre **binôme** et le compte GitHub de
+   l'enseignant (indiqué sur CELENE). Votre binôme accepte l'invitation reçue par e-mail.
+
+Puis **chacun** des deux remplit le **formulaire d'inscription sur CELENE** avec la même URL de dépôt.
+
+Chaque push lance `pnpm verify` dans l'onglet **Actions** : c'est ce que l'enseignant consulte pour
+suivre votre avancement. Ne désactivez pas les Actions et ne modifiez pas `verify/`.
+
 ## Démarrage
 
 Prérequis : **Node 24**, **pnpm** (`corepack enable`), git.
@@ -64,8 +78,9 @@ complets (cas limites, concurrence, charge). Coder « juste pour passer verify �
 
 ## Intégration continue
 
-- GitHub : `.github/workflows/verify.yml` (**Arena - Verify**) et `.github/workflows/classroom.yml`
-  (**Arena - Autograding**, GitHub Classroom : 10 points par TP + 10 points pour le dashboard).
+- GitHub : `.github/workflows/verify.yml` (**Arena - Verify**) : serveur (`pnpm verify`) et
+  dashboard (`pnpm verify:dashboard`). L'enseignant relève le résultat du dernier passage sur votre
+  branche principale.
 - GitLab : `.gitlab-ci.yml`.
 
 ## Organisation
