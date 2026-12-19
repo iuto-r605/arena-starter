@@ -68,7 +68,7 @@ Un joueur qui attend depuis `w` millisecondes accepte un écart d'Elo de :
 tolérance(w) = min(baseTolerance + toleranceStep × floor(w / toleranceStepEveryMs), maxTolerance)
 ```
 
-Avec les valeurs par défaut (base 50, step 50, toutes les 5 s, max 400) :
+Avec les valeurs par défaut (base 50, palier de 50 toutes les 5 s, maximum 400) :
 
 | Attente | 0–4,9 s | 5–9,9 s | 10–14,9 s | 15 s | … | ≥ 35 s |
 |---|---|---|---|---|---|---|

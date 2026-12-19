@@ -119,7 +119,7 @@ pnpm bots -- --count 5000 --duration 60       # le client et l'API doivent reste
 - Couper un caractère UTF-8 en deux entre deux chunks : utilisez un `StringDecoder` (ou
   `setEncoding('utf8')`).
 - Utiliser le worker pour une file de 3 joueurs : le coût de l'aller-retour dépasse le gain.
-- `await` du worker puis créer les matchs à partir de la **photo** sans revérifier l'état actuel.
+- Attendre le worker (`await`), puis créer les matchs à partir de la **photo** sans revérifier l'état actuel.
 
 ## Bonus
 

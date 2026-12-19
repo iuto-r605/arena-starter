@@ -140,7 +140,7 @@ Toutes les 5 s :
 |---|---|---|
 | En file / ready check / en match | État des bots d'après les messages reçus | Des bots qui restent « en file » longtemps = appariement trop strict, ou tick arrêté |
 | Matchs terminés | Matchs distincts reçus en `match:finished` | Doit augmenter régulièrement |
-| Matchs contestés | `match:disputed` | ≈ 0 sans `--cheaters` ; avec des tricheurs, leurs matchs contre des honnêtes |
+| Matchs contestés | `match:disputed` | ≈ 0 sans `--cheaters` ; avec des tricheurs, leurs matchs contre des joueurs honnêtes |
 | Matchs annulés | `match:cancelled` | ≈ 0 sans `--decline` |
 | Attente moyenne en file | De `queue:joined` à `match:found` | Quelques secondes ; elle augmente si la tolérance d'Elo s'élargit trop lentement |
 | Spearman niveau caché / Elo | Corrélation de rang entre le vrai niveau des bots et leur Elo (lu via `GET /leaderboard`) | Doit **monter vers 1** au fil des matchs |

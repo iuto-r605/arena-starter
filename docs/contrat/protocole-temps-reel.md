@@ -45,7 +45,7 @@ l'URL. Le serveur vérifie l'identité **au handshake**, puis :
 | `1000` | client ou serveur | Fermeture normale | non |
 | `1001` | serveur | Arrêt du serveur (`app.close()`, SIGINT/SIGTERM) | oui, plus tard |
 | `4000` | serveur | Connexion remplacée par une nouvelle connexion du même joueur | **non** (sinon les deux onglets se volent la connexion en boucle) |
-| `4401` | serveur | Authentification refusée | **non** : se reconnecter (`/auth/login`) d'abord |
+| `4401` | serveur | Authentification refusée | **non** : il faut d'abord obtenir un nouveau token (`/auth/login`) |
 | `4404` | serveur | Joueur inconnu | **non** |
 
 ### 1.3 Déconnexion
@@ -327,8 +327,8 @@ cache-control: no-cache
 connection: keep-alive
 ```
 
-Chaque événement est **nommé** (`event:`) et sa donnée est du JSON sur une seule ligne (`data:`), suivi d'une
-ligne vide :
+Chaque événement est **nommé** (`event:`) et sa donnée est du JSON sur une seule ligne (`data:`). Il se termine par
+une ligne vide :
 
 ```
 event: leaderboard

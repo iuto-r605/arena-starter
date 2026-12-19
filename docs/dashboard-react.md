@@ -75,7 +75,7 @@ Renvoie `{ entries, status, lastUpdate }`.
 
 1. Trois `useState` : `entries` (`[]`), `status` (`'connecting'`), `lastUpdate` (`null`).
 2. Un `useEffect` qui dépend de `[apiUrl]` :
-   - `const source = new EventSource(`${apiUrl}/events/leaderboard`)` ;
+   - `` const source = new EventSource(`${apiUrl}/events/leaderboard`) `` ;
    - `source.addEventListener('leaderboard', (ev) => …)` : `JSON.parse(ev.data)` donne un
      `LeaderboardEntry[]` ; mettez-le dans `entries` (avec `delta: 0` pour l'instant) et
      `setLastUpdate(new Date())` ;
@@ -157,7 +157,7 @@ Vérifiez : `pnpm --dir client verify` (tout doit être vert).
 | **Deux** connexions SSE au chargement, en développement | `<StrictMode>` (dans `main.tsx`) monte, démonte puis remonte chaque composant pour révéler les effets mal nettoyés | Ce n'est pas un bug si le nettoyage ferme la première : vous verrez une connexion ouverte puis fermée aussitôt. Sans nettoyage, deux flux restent ouverts. Ne retirez pas StrictMode pour « corriger » |
 | Le nombre de connexions augmente à chaque visite de la page | Fuite d'`EventSource` : pas de `return () => source.close()` | Toujours nettoyer ce qu'un effet ouvre (flux, timers, listeners) |
 | Changer `?api=` ne change rien | `apiUrl` absent des dépendances de l'effet | `useEffect(…, [apiUrl])` |
-| Le classement « saute » ou les lignes clignotent toutes | `key={index}` | `key={e.id}` |
+| Le classement « saute » ou toutes les lignes clignotent | `key={index}` | `key={e.id}` |
 | Ordre bizarre dans le parent après le tri | `entries.sort()` trie la prop en place | Trier une copie |
 | « Rendered more hooks than during the previous render » | Un `useMemo` placé **après** un `return` conditionnel | Tous les hooks en haut du composant, avant tout `return` |
 | `delta` toujours à 0 | La Map est remplacée **avant** le calcul, ou recréée à chaque rendu (`new Map()` hors `useRef`) | Calculer, puis remplacer ; garder la Map dans une ref |

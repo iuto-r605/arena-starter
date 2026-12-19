@@ -103,7 +103,7 @@ pnpm typecheck && pnpm lint && pnpm test
 - Croire l'en-tête du JWT (`alg: none`) : imposez HS256.
 - Accepter `playerId` dans les messages WebSocket : le joueur, c'est la connexion authentifiée.
 - Un `JWT_SECRET` par défaut dans le code « pour que ça marche » : le serveur doit refuser de démarrer.
-- `docker run` en root, ou une image qui embarque `node_modules` de développement et `.env`.
+- `docker run` en root, ou une image qui embarque le `node_modules` de développement et le fichier `.env`.
 - Oublier que la limite de connexion est **par IP** : derrière un proxy, toute la promo partage la
   même IP (`trustProxy`).
 

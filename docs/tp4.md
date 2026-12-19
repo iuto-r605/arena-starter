@@ -18,9 +18,9 @@ Le format exact de chaque message est fixé par le
 
 ## Étape 1 — Le moteur dans l'application (10 min)
 
-- `buildApp` crée **un** moteur (`new MatchmakingEngine(options.engine)`) et le décore :
-  `app.engine`. Il le démarre quand l'application est prête (`onReady`) et l'arrête à la fermeture.
-- `buildApp` crée aussi un **bus d'événements** (`EventEmitter`) décoré `app.bus`, qui émet
+- `buildApp` crée **un** moteur (`new MatchmakingEngine(options.engine)`) et l'expose sous
+  `app.engine` (`app.decorate`). Il le démarre quand l'application est prête (`onReady`) et l'arrête à la fermeture.
+- `buildApp` crée aussi un **bus d'événements** (`EventEmitter`), exposé sous `app.bus`, qui émet
   **`match:recorded`** (payload : le `MatchRecord`) après **chaque** match enregistré (`POST /matches`,
   match terminé ou contesté).
 - À `match:finished` : enregistrez le match (même `id` que le moteur) avec la transaction du TP2.

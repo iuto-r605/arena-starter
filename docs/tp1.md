@@ -10,7 +10,7 @@ TypeBox, routes → services → repositories) · **Jalon** : le client affiche 
 
 - Prendre en main le dépôt : scripts, `verify`, client, faux serveur.
 - Écrire le **modèle de domaine** et le calcul d'**Elo en 1v1 et en 2v2**.
-- Exposer une **API REST** conforme au [contrat OpenAPI](./contrat/openapi.yaml), avec un
+- Exposer une **API REST** conforme au [contrat OpenAPI](./contrat/openapi.yaml) (`docs/contrat/openapi.yaml`), avec un
   repository **en mémoire** (la base de données arrive au TP2).
 
 ## Étape 0 — Prise en main (10 min)
