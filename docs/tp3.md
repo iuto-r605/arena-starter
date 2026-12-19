@@ -107,7 +107,8 @@ pnpm seed && pnpm dev     # puis redémarrez : les joueurs sont toujours là
 
 - Une transaction ouverte et jamais terminée (exception non rattrapée avant `COMMIT` / `ROLLBACK`) :
   toutes les écritures suivantes échouent (« cannot start a transaction within a transaction »).
-- Oublier `PRAGMA foreign_keys = ON` : SQLite n'applique pas les clés étrangères par défaut.
+- Compter sur les clés étrangères avec un autre outil que `node:sqlite` : SQLite seul ne les applique pas par défaut, alors que
+  `DatabaseSync` les active. Le `PRAGMA foreign_keys = ON` rend ce choix explicite.
 - Préparer les requêtes à chaque appel : correct mais lent ; préparez-les une fois.
 - Les valeurs `REAL` de SQLite : `0.5` est bien relu comme `0.5`, mais vérifiez vos `CHECK`.
 - Tests qui partagent un fichier de base : ils passent seuls et échouent ensemble.
