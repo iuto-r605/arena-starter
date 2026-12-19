@@ -46,20 +46,20 @@ pas d'`enum`, pas de `namespace`, pas de *parameter properties*.
 
 ## Déroulé
 
-Un seul dépôt du TP1 au TP6 : chaque séance part de l'état laissé par la précédente. Alternez
-**TD n → TP n** : la brique vue en TD est intégrée dans la séance de TP qui suit.
+Un seul dépôt du TP1 au TP6 : chaque séance part de l'état laissé par la précédente. Chaque
+semaine compte un TD et un TP : la brique vue au **TD n** est intégrée au **TP n** de la même semaine.
 
 | Séance | Thème | Brique de TD réutilisée | Jalon vérifiable |
 |---|---|---|---|
-| [TP1](./tp1) | Domaine, Elo 1v1/2v2, API REST (repository en mémoire) | TD1 (Elo), TD2 (Fastify) | Le client affiche le classement ; `pnpm verify tp1` |
-| [TP2](./tp2) | SQLite, migrations, transaction, données de démo, tests | TD3 | Données conservées au redémarrage ; `pnpm verify tp2` |
-| [TP3](./tp3) | Moteur de matchmaking pur, horloge simulée | TD1, TD3, TD4 | Scénarios du moteur ; `pnpm verify tp3` |
-| [TP4](./tp4) | WebSocket, SSE, déconnexions ; **dashboard React (1)** | TD4 | Plusieurs navigateurs + 200 bots ; `pnpm verify tp4` |
+| [TP1](./tp1) | Elo 1v1/2v2, moteur : file d'attente et tick | TD1 | Le moteur forme des matchs ; `pnpm verify tp1` |
+| [TP2](./tp2) | API REST (repository en mémoire) ; **dashboard React (1)** | TD2 | Le client affiche le classement ; `pnpm verify tp2` |
+| [TP3](./tp3) | SQLite, migrations, transaction, données de démo, tests | TD3 | Données conservées au redémarrage ; `pnpm verify tp3` |
+| [TP4](./tp4) | Moteur : ready check et résultats ; WebSocket, SSE, déconnexions | TD4 | Plusieurs navigateurs + 200 bots ; `pnpm verify tp4` |
 | [TP5](./tp5) | Import CSV en stream, export, worker d'appariement | TD5 | 500 000 matchs sans faire dériver le tick ; `pnpm verify tp5` |
 | [TP6](./tp6) | Auth HTTP + WS, anti-triche, Docker ; **dashboard React (2)** ; démo | TD6 | Démo de 5 min ; `pnpm verify tp6` |
 
 Le [dashboard spectateur](./dashboard-react) (React, environ 45 min au total) est réparti entre le
-TP4 (brancher les flux SSE) et le TP6 (variations d'Elo, robustesse). Il se vérifie avec
+TP2 (brancher les flux SSE) et le TP6 (variations d'Elo, robustesse). Il se vérifie avec
 `pnpm verify:dashboard`.
 
 ## Organisation
@@ -81,7 +81,7 @@ pnpm verify:dashboard    # dashboard React
 ```
 
 ```
-TP3 — Moteur : ready check, résultats et déconnexions
+TP4 — Moteur : ready check, résultats et déconnexions
   ✅ Quand tous acceptent : match:started et état in_match
   ❌ Un refus annule immédiatement : le fautif est pénalisé, l’autre retourne en file
      → Attendu : match:cancelled — attendu {...}, obtenu [...]

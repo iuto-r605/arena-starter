@@ -1,120 +1,131 @@
-# TP2 — Persistance SQLite et tests
+# TP2 — API REST et dashboard React
 
 ::: info En bref
-**Durée** : 1h30 · **Brique réutilisée** : TD3 (`openDatabase`, `migrate`, repository SQLite,
-transaction, harnais de tests) · **Jalon** : `pnpm test` vert ; données conservées après
-redémarrage ; `pnpm verify tp2` vert.
+**Durée** : 1h30 (dont ~30 min de dashboard React) · **Briques réutilisées** : TD2 (Fastify, TypeBox,
+routes → services → repositories), TP1 (`computeTeamElo`) · **Jalon** : le client affiche votre
+classement ; `pnpm verify tp2` vert.
 :::
 
 ## Objectifs
 
-- Remplacer les repositories en mémoire par des repositories **SQLite** (`node:sqlite`), **sans
-  modifier les services ni les routes**.
-- Versionner le schéma avec des **migrations**.
-- Enregistrer un match et mettre à jour les Elo **dans une transaction**.
-- Écrire **vos propres tests** (unitaires et d'intégration).
+- Exposer une **API REST** conforme au [contrat OpenAPI](./contrat/openapi.yaml) (`docs/contrat/openapi.yaml`), avec un
+  repository **en mémoire** (la base de données arrive au TP3).
+- Commencer le **dashboard spectateur** en React, branché sur le **faux serveur**.
 
-## Étape 1 — Ouverture et migrations (20 min)
+Le moteur du TP1 ne sert pas aujourd'hui : il sera relié au serveur au TP4.
 
-Reprenez du TD3 :
+## Étape 1 — Architecture (15 min)
 
-- `openDatabase(path)` : `new DatabaseSync(path)`, `PRAGMA foreign_keys = ON` (et, pour un fichier,
-  `PRAGMA journal_mode = WAL`) ; créez le dossier parent si besoin ;
-- `migrate(db)` : applique dans l'ordre les fichiers `migrations/NNN_nom.sql` pas encore appliqués,
-  en les notant dans une table `schema_migrations(version, applied_at)`.
-
-Écrivez `migrations/001_init.sql`. Le schéma est **libre**, à une contrainte près : une table
-**`players`** avec une colonne **`id`** (les vérifications s'en servent). Pensez à :
-
-- l'unicité du nom (`UNIQUE`) ;
-- la représentation des **équipes** (un match a 2 à 4 participants) : une table de participations
-  `(match, joueur, équipe, Elo avant, Elo après)` est plus simple à requêter qu'une colonne par joueur ;
-- l'**historique Elo** : faut-il une table dédiée, ou peut-on le déduire des participations ?
-- les **index** utiles au classement (`ORDER BY elo DESC, name`) et à l'historique d'un joueur.
+Organisez le serveur **en couches**, comme au TD2 :
 
 ```
-players ──< participations >── matches
+routes/         HTTP : schémas TypeBox, codes de statut, format de réponse
+  └─► services/       règles métier (validation d'un match, unicité…)
+        └─► repositories/   accès aux données (interface + implémentation en mémoire)
 ```
 
-## Étape 2 — Repositories SQLite (30 min)
+- Définissez des **interfaces** de repositories **asynchrones** (`Promise`), pour pouvoir brancher
+  SQLite au TP3 sans toucher aux services.
+- Écrivez les implémentations **en mémoire** (`Map`, `crypto.randomUUID()`).
+- Créez des **erreurs métier** (`NotFoundError`, `ConflictError`, `ValidationError`…) et un
+  `setErrorHandler` qui produit **toujours** le format unique :
 
-Implémentez les mêmes interfaces qu'au TP1 avec des **requêtes préparées** (`db.prepare`, créées une
-seule fois). Puis branchez-les dans `buildApp` :
-
-```ts
-buildApp({ db: ':memory:' })        // base en mémoire (défaut, idéal pour les tests)
-buildApp({ db: './data/arena.db' }) // fichier
-buildApp({ db: instanceDatabaseSync })
+```json
+{ "error": { "code": "NOT_FOUND", "message": "Joueur introuvable" } }
 ```
 
-- Si `buildApp` ouvre lui-même la base (chemin), il la **ferme** à l'arrêt (hook `onClose`) ; si on
-  lui passe une instance, c'est l'appelant qui la ferme.
-- Les migrations sont appliquées au démarrage : relancer le serveur sur une base existante ne doit
-  rien casser.
-- Le classement est paginé **en SQL** (`LIMIT` / `OFFSET`, `COUNT(*)`), pas en JavaScript.
-- L'unicité du nom est garantie par la **contrainte `UNIQUE`** : interceptez l'erreur SQLite pour
-  la transformer en `409 CONFLICT`. Un simple `SELECT` préalable ne suffit pas (deux requêtes
-  simultanées pourraient passer toutes les deux).
+`buildApp(options?)` (dans `src/app.ts`) construit l'application **sans écouter**. Il enregistre déjà
+`@fastify/cors` et `@fastify/websocket` : gardez-les. Instanciez vos repositories et services
+**dans** `buildApp` (deux appels à `buildApp` = deux applications indépendantes).
 
-## Étape 3 — Transaction (15 min)
+## Étape 2 — Routes joueurs et classement (20 min)
 
-L'enregistrement d'un match fait plusieurs écritures : insertion du match et des participations,
-mise à jour de chaque joueur. Elles doivent réussir **toutes ou aucune** :
+| Route | Réponse |
+|---|---|
+| `POST /players` `{ name }` | `201 Player` (Elo 1200, compteurs à 0) ; `400 VALIDATION` ; `409 CONFLICT` |
+| `GET /players/:id` | `200 Player` ; `404 NOT_FOUND` |
+| `GET /leaderboard?page=1&pageSize=20` | `200 Page<LeaderboardEntry>` (`pageSize` ≤ 100) |
 
-```ts
-db.exec('BEGIN');
-try {
-  // lire les Elo, calculer, insérer, mettre à jour…
-  db.exec('COMMIT');
-} catch (error) {
-  db.exec('ROLLBACK');
-  throw error;
-}
-```
+`LeaderboardEntry = { rank, id, name, elo, wins, losses, draws }`, trié par Elo décroissant puis nom
+croissant ; `rank` tient compte de la page. Le nom : 2 à 20 caractères parmi `a-z A-Z 0-9 _ -`.
 
-::: warning Pas d'`await` dans une transaction
-`node:sqlite` est synchrone. Si vous placez un `await` entre `BEGIN` et `COMMIT`, d'autres requêtes
-s'exécutent **dans votre transaction** pendant l'attente. Lisez les Elo **à l'intérieur** de la
-transaction : les lire avant, puis écrire après un `await`, perdrait des mises à jour si deux matchs
-du même joueur arrivent en même temps.
+Utilisez des **schémas TypeBox** pour `body`, `params`, `querystring` **et les réponses** : Fastify
+valide les entrées et sérialise les sorties (un champ absent du schéma de réponse n'est pas envoyé).
+
+## Étape 3 — Matchs et historique (25 min)
+
+| Route | Réponse |
+|---|---|
+| `POST /matches` `{ mode, teamA, teamB, scoreA }` | `201 { match: MatchRecord }` |
+| `GET /players/:id/matches` | `200 MatchRecord[]`, du plus récent au plus ancien |
+| `GET /players/:id/elo-history` | `200 [{ at, elo }]`, point initial (création, 1200) inclus |
+
+`POST /matches` est une saisie manuelle (outil d'administration) : les identifiants d'équipes sont
+des **id de joueurs**. Validation :
+
+- `mode` `1v1` ou `2v2`, taille des équipes cohérente (1 ou 2 joueurs chacune) → sinon `400` ;
+- aucun joueur en double (ni dans une équipe, ni entre les deux) → `400` ;
+- tous les joueurs existent → sinon `404` ;
+- `scoreA` ∈ {0, 0.5, 1} → sinon `400`.
+
+L'enregistrement met à jour l'Elo **et** les compteurs `wins` / `losses` / `draws` de chaque joueur.
+Le `MatchRecord` contient `eloChanges` : `{ [playerId]: { before, after } }`.
+
+::: warning Tout ou rien
+Validez **tout** (existence des joueurs comprise) **avant** de modifier quoi que ce soit. Une requête
+refusée ne doit laisser aucune trace.
 :::
 
-La vérification installe un *trigger* SQLite qui fait échouer la mise à jour d'un joueur, puis
-contrôle que **rien** n'a changé (Elo, matchs, historique) et que la base reste utilisable.
-Mettez donc les joueurs à jour avec `UPDATE players …`.
+## Étape 4 — Dashboard spectateur, partie 1 (30 min)
 
-## Étape 4 — Données de démo et tests (25 min)
+Votre serveur n'a pas encore de flux SSE : il les aura au TP4. Développez donc le dashboard avec le
+**faux serveur**, qui les fournit déjà. C'est une situation courante en entreprise : le front avance
+à partir du contrat, sans attendre le back.
 
-- `pnpm seed [chemin.db]` (fichier `src/cli/seed.ts`) : crée une vingtaine de joueurs de démo et
-  quelques matchs. Le chemin de la base est le **premier argument** (défaut : `DB_PATH` ou
-  `./data/arena.db`). Le script doit pouvoir être relancé sans erreur.
-- Dans `test/`, écrivez **au moins 5 tests** (`node:test` + `node:assert/strict`) :
-  - unitaires : `computeElo`, `computeTeamElo` (somme conservée, cas limites) ;
-  - intégration : `buildApp({ db: ':memory:' })` + `app.inject` (création, match, classement, erreurs) ;
-  - repository : l'atomicité de l'enregistrement d'un match.
+```bash
+# Arrêtez d'abord pnpm dev : le faux serveur utilise aussi le port 3000.
+pnpm mock                        # terminal 1
+pnpm client                      # terminal 2 : http://localhost:8080/#/spectateur
+pnpm bots -- --count 30          # terminal 3 : pour voir la page bouger
+pnpm --dir client verify tp2     # vérification (sans serveur)
+```
 
-Chaque test a **sa propre base** : aucune dépendance entre tests.
+Suivez [Dashboard spectateur (React)](./dashboard-react), **section « TP2 — brancher les flux »** :
+hooks `useLiveLeaderboard` et `useQueueStats`, puis les composants d'affichage.
+
+::: tip Pour vous répartir le travail
+Dans un binôme, l'un peut terminer l'étape 3 pendant que l'autre commence le dashboard. Échangez
+ensuite vos explications : chacun doit savoir expliquer tout le code.
+:::
 
 ## Jalon
 
 ```bash
-pnpm test
 pnpm verify tp2
-pnpm seed && pnpm dev     # puis redémarrez : les joueurs sont toujours là
+pnpm --dir client verify tp2
+pnpm typecheck && pnpm lint
 ```
+
+Puis arrêtez le faux serveur et lancez `pnpm dev` et `pnpm client` : créez quelques joueurs depuis le
+client, saisissez des matchs avec `curl` ou l'extension REST de votre éditeur, et vérifiez que le
+classement s'affiche dans l'écran « Jouer ».
 
 ## Pièges classiques
 
-- Une transaction ouverte et jamais terminée (exception non rattrapée avant `COMMIT` / `ROLLBACK`) :
-  toutes les écritures suivantes échouent (« cannot start a transaction within a transaction »).
-- Oublier `PRAGMA foreign_keys = ON` : SQLite n'applique pas les clés étrangères par défaut.
-- Préparer les requêtes à chaque appel : correct mais lent ; préparez-les une fois.
-- Les valeurs `REAL` de SQLite : `0.5` est bien relu comme `0.5`, mais vérifiez vos `CHECK`.
-- Tests qui partagent un fichier de base : ils passent seuls et échouent ensemble.
+- **Oublier `await`** devant un appel de repository : la route renvoie `{}` (une promesse sérialisée).
+- **État global** (une `Map` en variable de module) : deux `buildApp()` partagent alors leurs données,
+  et les tests interfèrent entre eux.
+- Laisser Fastify renvoyer son propre format d'erreur (`{ statusCode, error, message }`) pour les
+  erreurs de validation ou les routes inconnues : pensez aussi à `setNotFoundHandler`.
+- Trier le classement avec `localeCompare` : SQLite (TP3) compare les noms octet par octet ;
+  utilisez une comparaison simple (`a < b`) pour obtenir le même ordre.
+- Oublier la fonction de nettoyage du `useEffect` : chaque passage sur la page ouvre une connexion SSE
+  de plus.
 
 ## Bonus
 
-- `GET /players/:id/matches?limit=&before=` (pagination par curseur).
-- Une migration `002_…` qui ajoute un index, et un test qui vérifie qu'une base créée avec la seule
-  migration 001 est correctement mise à niveau.
-- Mesurer le temps d'insertion de 10 000 matchs avec et sans transaction englobante.
+- Écrire dès maintenant quelques tests d'intégration avec `app.inject` dans `test/` : ils seront exigés
+  au TP3.
+- `GET /players?name=…` pour retrouver un joueur par son nom.
+- Valeur d'incertitude à la Glicko (un nouveau joueur bouge beaucoup, un vétéran peu) — à garder
+  derrière une option pour ne pas casser les règles imposées.

@@ -8,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { EngineOptions } from './engine/matchmaking-engine.ts';
 
 export interface AppOptions {
-  /** TP2 : base SQLite déjà ouverte, ou chemin (défaut ':memory:'). Ignorée au TP1. */
+  /** TP3 : base SQLite déjà ouverte, ou chemin (défaut ':memory:'). Ignorée au TP2. */
   db?: DatabaseSync | string;
   /** TP6 : active l'authentification. Sans cette option : mode sans authentification. */
   auth?: { jwtSecret: string };
@@ -26,7 +26,7 @@ export function buildApp(_options: AppOptions = {}): FastifyInstance {
 
   app.register(async (instance) => {
     instance.get('/health', async () => ({ status: 'ok' }));
-    // TODO(TP1): gestionnaire d'erreurs au format unique, routes /players, /matches, /leaderboard…
+    // TODO(TP2): gestionnaire d'erreurs au format unique, routes /players, /matches, /leaderboard…
   });
 
   return app;

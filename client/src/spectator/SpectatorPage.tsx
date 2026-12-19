@@ -8,7 +8,7 @@ import { useQueueStats } from './useQueueStats.ts';
 /**
  * Dashboard spectateur (#/spectateur) : file d'attente et classement en direct.
  *
- * TODO(TP4) — assembler la page (structure conseillée, classes déjà stylées) :
+ * TODO(TP2) — assembler la page (structure conseillée, classes déjà stylées) :
  *
  *   <main className="spectator">
  *     <section className="card">
@@ -33,7 +33,7 @@ export function SpectatorPage() {
       <section className="card">
         <h2>Dashboard spectateur</h2>
         <p className="todo">
-          À implémenter (TP4 puis TP6) : voir <code>docs/dashboard-react.md</code> et les TODO de <code>client/src/spectator/</code>.
+          À implémenter (TP2 puis TP6) : voir <code>docs/dashboard-react.md</code> et les TODO de <code>client/src/spectator/</code>.
           Vérification : <code>pnpm --dir client verify</code>.
         </p>
       </section>

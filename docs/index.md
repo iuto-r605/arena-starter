@@ -31,9 +31,9 @@ features:
 
 | TP | Objectif | Jalon |
 |---|---|---|
-| [TP1](./tp1) | API REST en mémoire, Elo 1v1 et 2v2 | `pnpm verify tp1` |
-| [TP2](./tp2) | Persistance SQLite, transactions, migrations | `pnpm verify tp2` |
-| [TP3](./tp3) | Moteur de matchmaking en TypeScript pur | `pnpm verify tp3` |
-| [TP4](./tp4) | WebSocket et SSE, dashboard React (partie 1) | `pnpm verify tp4` |
+| [TP1](./tp1) | Elo 1v1 et 2v2, file d'attente et tick du moteur | `pnpm verify tp1` |
+| [TP2](./tp2) | API REST en mémoire, dashboard React (partie 1) | `pnpm verify tp2` |
+| [TP3](./tp3) | Persistance SQLite, transactions, migrations, tests | `pnpm verify tp3` |
+| [TP4](./tp4) | Ready check et résultats, WebSocket et SSE | `pnpm verify tp4` |
 | [TP5](./tp5) | Import de 500 000 matchs en stream, worker d'appariement | `pnpm verify tp5` |
 | [TP6](./tp6) | Authentification, anti-triche, Docker, dashboard (partie 2), démo | `pnpm verify tp6` |

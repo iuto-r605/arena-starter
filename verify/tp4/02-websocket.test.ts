@@ -102,7 +102,7 @@ describe('TP4 — Temps réel : WebSocket', () => {
     checkEqual([ra.matchId, ra.result, ra.eloBefore, ra.eloAfter], [matchId, 'win', 1200, 1216], 'match:finished du gagnant [matchId, result, eloBefore, eloAfter]');
     checkEqual([rb.result, rb.eloAfter], ['loss', 1184], 'match:finished du perdant [result, eloAfter]');
     const pa = await call(server.app, 'GET', `/players/${a.id}`);
-    checkEqual([pa.body.elo, pa.body.wins], [1216, 1], 'profil du gagnant en base', 'à match:finished, enregistrez le match (transaction du TP2).');
+    checkEqual([pa.body.elo, pa.body.wins], [1216, 1], 'profil du gagnant en base', 'à match:finished, enregistrez le match (transaction du TP3).');
     const list = await call(server.app, 'GET', `/players/${b.id}/matches`);
     checkEqual(list.body.map((m: any) => [m.id, m.status]), [[matchId, 'finished']], 'historique du perdant : même id que le match du moteur');
   });

@@ -4,7 +4,7 @@ import { engineHarness, expectEngineError, sameSet } from '../helpers/engine.ts'
 
 const T = { timeout: 10_000 };
 
-describe('TP3 — Moteur : file d’attente, tick et tolérance', () => {
+describe('TP1 — Moteur : file d’attente, tick et tolérance', () => {
   it('joinQueue() met le joueur en file et émet queue:joined ; pas deux fois', T, async (t) => {
     const h = await engineHarness(t);
     checkEqual(h.engine.getPlayerState('alice'), 'idle', 'état d’un joueur inconnu du moteur');

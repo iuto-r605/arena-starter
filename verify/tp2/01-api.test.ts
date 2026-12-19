@@ -3,7 +3,7 @@ import { call, check, checkEqual, checkError, createPlayer, makeApp, show, uniqu
 
 const T = { timeout: 10_000 };
 
-describe('TP1 — API REST : joueurs, matchs, classement', () => {
+describe('TP2 — API REST : joueurs, matchs, classement', () => {
   it('POST /players crée un joueur (201, Elo 1200, compteurs à 0)', T, async (t) => {
     const app = await makeApp(t);
     const name = uniqueName('alice');

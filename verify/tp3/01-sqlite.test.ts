@@ -7,7 +7,7 @@ import { call, check, checkEqual, closeQuietly, createPlayer, makeApp, ROOT, sho
 
 const T = { timeout: 15_000 };
 
-describe('TP2 — Persistance SQLite', () => {
+describe('TP3 — Persistance SQLite', () => {
   it('Le dossier migrations/ contient des migrations SQL numérotées (NNN_nom.sql)', T, async () => {
     const dir = join(ROOT, 'migrations');
     check(existsSync(dir), 'un dossier migrations/ à la racine du projet', 'une migration = un fichier SQL versionné, ex. 001_init.sql.');

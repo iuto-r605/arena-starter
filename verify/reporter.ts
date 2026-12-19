@@ -1,6 +1,6 @@
 // Reporter node:test qui affiche une checklist lisible :
 //
-//   TP3 — Moteur de matchmaking
+//   TP1 — Moteur de matchmaking
 //     ✅ Un joueur peut rejoindre la file
 //     ❌ La tolérance s'élargit avec l'attente
 //        → Attendu : …

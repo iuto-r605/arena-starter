@@ -56,10 +56,10 @@ export default withMermaid(defineConfig({
       {
         text: 'Séances',
         items: [
-          { text: 'TP1 — API REST', link: '/tp1' },
-          { text: 'TP2 — Persistance SQLite', link: '/tp2' },
-          { text: 'TP3 — Moteur de matchmaking', link: '/tp3' },
-          { text: 'TP4 — Temps réel', link: '/tp4' },
+          { text: 'TP1 — Elo et file d’attente', link: '/tp1' },
+          { text: 'TP2 — API REST et dashboard', link: '/tp2' },
+          { text: 'TP3 — Persistance SQLite', link: '/tp3' },
+          { text: 'TP4 — Ready check et temps réel', link: '/tp4' },
           { text: 'TP5 — Streams et workers', link: '/tp5' },
           { text: 'TP6 — Sécurité et finalisation', link: '/tp6' },
           { text: 'Dashboard spectateur (React)', link: '/dashboard-react' },

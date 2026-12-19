@@ -5,13 +5,14 @@ direct l'état de la file et le classement. Vous l'écrivez en deux temps :
 
 | Séance | Partie | Durée indicative |
 |---|---|---|
-| TP4 | Brancher les deux flux SSE et afficher les données | ~30 min |
+| TP2 | Brancher les deux flux SSE et afficher les données | ~30 min |
 | TP6 | Variations d'Elo, état dérivé, robustesse (StrictMode, fuites) | ~15 min |
 
 Notions visées : `useEffect` **avec nettoyage**, dépendances d'un effet, `useRef`, état dérivé, `useMemo`,
 clés de liste, re-rendus.
 
-C'est aussi le meilleur moyen de tester **vos** routes SSE du TP4 : si le dashboard reste vide avec votre
+Au TP2, votre serveur n'a pas encore de flux SSE : travaillez avec le faux serveur (`pnpm mock`). Au TP4, la
+page deviendra le meilleur moyen de tester **vos** routes SSE : si le dashboard reste vide avec votre
 serveur alors qu'il fonctionne avec `pnpm mock`, c'est le serveur qu'il faut regarder.
 
 ---
@@ -67,7 +68,7 @@ de proche. **N'importez pas `useSse`** dans vos hooks : le but est d'écrire l'e
 
 ---
 
-## 3. TP4 — brancher les flux
+## 3. TP2 — brancher les flux
 
 ### Étape 1 : `useLiveLeaderboard(apiUrl)`
 
@@ -108,7 +109,7 @@ Même structure, sur `/events/queue` et l'événement `queue`. Renvoie `{ stats,
 Appelez les deux hooks avec `API_URL` (`src/config.ts`) et assemblez la page (structure conseillée dans le
 commentaire du fichier, classes CSS déjà prêtes).
 
-Vérifiez : `pnpm --dir client verify tp4`.
+Vérifiez : `pnpm --dir client verify tp2`.
 
 ---
 
@@ -169,7 +170,7 @@ Vérifiez : `pnpm --dir client verify` (tout doit être vert).
 
 ```bash
 pnpm --dir client verify        # tous les tests du dashboard
-pnpm --dir client verify tp4    # seulement la partie TP4
+pnpm --dir client verify tp2    # seulement la partie TP2
 pnpm --dir client verify tp6    # seulement la partie TP6
 pnpm --dir client typecheck     # erreurs de types
 ```

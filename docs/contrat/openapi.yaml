@@ -3,7 +3,7 @@ info:
   title: Arena — API REST
   version: 1.0.0
   description: |
-    Contrat REST du serveur de matchmaking **Arena** (TP1, TP2, TP5, TP6).
+    Contrat REST du serveur de matchmaking **Arena** (TP2, TP3, TP5, TP6).
 
     Le temps réel (WebSocket `/ws`, SSE `/events/*`) est décrit dans
     [`protocole-temps-reel.md`](./protocole-temps-reel.md).
@@ -27,11 +27,11 @@ servers:
 tags:
   - name: Santé
   - name: Joueurs
-    description: TP1 / TP2
+    description: TP2 / TP3
   - name: Matchs
-    description: TP1 / TP2
+    description: TP2 / TP3
   - name: Classement
-    description: TP1 (JSON), TP5 (CSV)
+    description: TP2 (JSON), TP5 (CSV)
   - name: Administration
     description: TP5
   - name: Authentification
@@ -193,7 +193,7 @@ paths:
       summary: Enregistre un match (saisie manuelle / administration)
       description: |
         Enregistre un match terminé et met à jour l'Elo et les compteurs de tous les participants,
-        **en une seule transaction** (TP2). Les matchs joués via le WebSocket sont enregistrés
+        **en une seule transaction** (TP3). Les matchs joués via le WebSocket sont enregistrés
         par le serveur lui-même, sans passer par cette route.
 
         Validation : `teamA` et `teamB` contiennent des **id** de joueurs ; 1 joueur par équipe en

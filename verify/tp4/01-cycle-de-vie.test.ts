@@ -24,7 +24,7 @@ async function started(h: EngineHarness): Promise<{ matchId: string; a: string; 
   return { matchId, a: m.teamA[0], b: m.teamB[0] };
 }
 
-describe('TP3 — Moteur : ready check, résultats et déconnexions', () => {
+describe('TP4 — Moteur : ready check, résultats et déconnexions', () => {
   it('Quand tous acceptent : match:started et état in_match', T, async (t) => {
     const h = await engineHarness(t);
     const matchId = await matched(h);

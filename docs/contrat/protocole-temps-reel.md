@@ -175,7 +175,7 @@ Joueur **fautif** (il a refusé, s'est déconnecté, ou n'a pas répondu à temp
 ```
 
 `result` est **du point de vue du destinataire** ; `eloBefore` / `eloAfter` sont **ses** Elo. Le match est
-enregistré (transaction TP2) **avant** l'envoi de ce message : un `GET /players/:id` juste après renvoie le
+enregistré (transaction TP3) **avant** l'envoi de ce message : un `GET /players/:id` juste après renvoie le
 nouvel Elo. Le joueur est de nouveau libre (`idle`) : il doit renvoyer `queue:join` pour rejouer.
 
 #### `match:disputed` — les déclarations ne concordent pas

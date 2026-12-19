@@ -1,4 +1,4 @@
-// Moteur de matchmaking (TP3) : TypeScript pur, sans réseau ni base de données.
+// Moteur de matchmaking (file et tick au TP1, ready check et résultats au TP4) : TypeScript pur, sans réseau ni base de données.
 // Règles complètes : docs/regles-metier.md. Signatures imposées : ne les changez pas.
 import { EventEmitter } from 'node:events';
 import type { Mode, Result, Score } from '../domain/types.ts';
@@ -108,54 +108,54 @@ export class MatchmakingEngine extends EventEmitter<EngineEvents> {
 
   /** Lance le tick périodique (toutes les tickMs). */
   start(): void {
-    throw new Error('TODO(TP3): implémenter start');
+    throw new Error('TODO(TP1): implémenter start');
   }
 
   /** Arrête le tick et tous les timers du moteur. */
   stop(): void {
-    throw new Error('TODO(TP3): implémenter stop');
+    throw new Error('TODO(TP1): implémenter stop');
   }
 
   /** Forme les matchs de toutes les files (async à cause du worker en TP5). */
   async tick(): Promise<void> {
-    throw new Error('TODO(TP3): implémenter tick');
+    throw new Error('TODO(TP1): implémenter tick');
   }
 
   /** EngineError : ALREADY_IN_QUEUE | IN_MATCH | PENALIZED */
   joinQueue(_playerId: string, _elo: number, _mode: Mode): void {
-    throw new Error('TODO(TP3): implémenter joinQueue');
+    throw new Error('TODO(TP1): implémenter joinQueue');
   }
 
   /** EngineError : NOT_IN_QUEUE */
   leaveQueue(_playerId: string): void {
-    throw new Error('TODO(TP3): implémenter leaveQueue');
+    throw new Error('TODO(TP1): implémenter leaveQueue');
   }
 
   /** EngineError : MATCH_NOT_FOUND | NOT_PARTICIPANT */
   accept(_matchId: string, _playerId: string): void {
-    throw new Error('TODO(TP3): implémenter accept');
+    throw new Error('TODO(TP4): implémenter accept');
   }
 
   /** EngineError : MATCH_NOT_FOUND | NOT_PARTICIPANT */
   decline(_matchId: string, _playerId: string): void {
-    throw new Error('TODO(TP3): implémenter decline');
+    throw new Error('TODO(TP4): implémenter decline');
   }
 
   /** EngineError : MATCH_NOT_FOUND | NOT_PARTICIPANT | MATCH_NOT_STARTED | ALREADY_REPORTED */
   report(_matchId: string, _playerId: string, _result: Result): void {
-    throw new Error('TODO(TP3): implémenter report');
+    throw new Error('TODO(TP4): implémenter report');
   }
 
   /** En file → retiré ; en ready check → compte comme un refus. */
   disconnect(_playerId: string): void {
-    throw new Error('TODO(TP3): implémenter disconnect');
+    throw new Error('TODO(TP4): implémenter disconnect');
   }
 
   getPlayerState(_playerId: string): PlayerState {
-    throw new Error('TODO(TP3): implémenter getPlayerState');
+    throw new Error('TODO(TP1): implémenter getPlayerState');
   }
 
   getQueueStats(): Record<Mode, { waiting: number; avgWaitMs: number }> {
-    throw new Error('TODO(TP3): implémenter getQueueStats');
+    throw new Error('TODO(TP1): implémenter getQueueStats');
   }
 }

@@ -19,7 +19,7 @@ function sourceOn(suffix: string): MockEventSource {
   return list[list.length - 1];
 }
 
-describe('TP4 — Dashboard spectateur : flux SSE et affichage', () => {
+describe('TP2 — Dashboard spectateur : flux SSE et affichage', () => {
   it('useLiveLeaderboard se connecte à /events/leaderboard', () => {
     renderHook(() => useLiveLeaderboard(API));
     sourceOn('/events/leaderboard');

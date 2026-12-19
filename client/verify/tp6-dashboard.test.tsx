@@ -10,7 +10,7 @@ import { API, BOARD, STATS, msg } from './helpers.ts';
 
 function lastOn(suffix: string): MockEventSource {
   const list = MockEventSource.openOn(suffix);
-  expect(list.length, msg(`un EventSource ouvert vers ${suffix}`, 'terminez d’abord la partie TP4')).toBeGreaterThanOrEqual(1);
+  expect(list.length, msg(`un EventSource ouvert vers ${suffix}`, 'terminez d’abord la partie TP2')).toBeGreaterThanOrEqual(1);
   return list[list.length - 1];
 }
 

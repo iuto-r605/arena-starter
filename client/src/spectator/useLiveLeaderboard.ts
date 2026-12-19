@@ -17,7 +17,7 @@ export interface LiveLeaderboard {
  * Classement en direct via le flux SSE GET {apiUrl}/events/leaderboard.
  * Énoncé complet : docs/dashboard-react.md. Vérification : pnpm --dir client verify
  *
- * TODO(TP4) — connexion au flux
+ * TODO(TP2) — connexion au flux
  *   1. Trois états (useState) : entries (LiveEntry[], vide au départ),
  *      status ('connecting' au départ), lastUpdate (null au départ).
  *   2. Dans un useEffect dépendant de [apiUrl] :
@@ -38,6 +38,6 @@ export interface LiveLeaderboard {
  * Ne pas réutiliser src/hooks/useSse.ts : le but est d'écrire l'effet soi-même.
  */
 export function useLiveLeaderboard(apiUrl: string): LiveLeaderboard {
-  void apiUrl; // TODO(TP4) : à supprimer quand apiUrl sera utilisé
+  void apiUrl; // TODO(TP2) : à supprimer quand apiUrl sera utilisé
   return { entries: [], status: 'connecting', lastUpdate: null };
 }

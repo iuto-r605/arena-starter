@@ -68,7 +68,7 @@ complets (cas limites, concurrence, charge). Coder « juste pour passer verify �
 | `pnpm dev` / `pnpm start` | Serveur (watch / normal) |
 | `pnpm test` | Vos tests (`node --test`) |
 | `pnpm typecheck` / `pnpm lint` | Vérification des types / ESLint |
-| `pnpm seed [chemin.db]` | Joueurs de démo (TP2) |
+| `pnpm seed [chemin.db]` | Joueurs de démo (TP3) |
 | `pnpm import:history <fichier.csv>` | Import d'un historique (TP5) |
 | `pnpm generate:history -- --matches 500000 --players 5000 --out data/history.csv` | Génère un historique |
 | `pnpm bots -- --count 200` | Simulateur de bots (voir `docs/outils.md`) |

@@ -47,7 +47,7 @@ playedAt,mode,teamA,teamB,scoreA
 Règles :
 
 - lignes traitées **dans l'ordre** du fichier ; joueurs inconnus créés (Elo 1200) ; Elo recalculés
-  au fil de l'eau (TP1) ; compteurs `wins` / `losses` / `draws` et historique mis à jour ;
+  au fil de l'eau (TP2) ; compteurs `wins` / `losses` / `draws` et historique mis à jour ;
 - ligne invalide (colonnes, date, mode, taille d'équipe, nom, doublon, score) → comptée dans
   `invalid` et ignorée ; ligne vide → ignorée ; **en-tête absent → `400 VALIDATION`** ;
 - les lignes peuvent être **coupées entre deux chunks** (et finir par `\r\n`) ;
@@ -77,7 +77,7 @@ construire la chaîne complète en mémoire.
 
 Quand une file compte plus de `workerThreshold` joueurs (500), `tick()` calcule l'appariement de
 cette file dans un **worker thread** (reprenez `pairClosestInWorker` du TD5 et votre fonction pure
-du TP3).
+du TP1).
 
 ```
 thread principal                               worker

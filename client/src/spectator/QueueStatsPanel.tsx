@@ -3,7 +3,7 @@ import type { QueueStats } from '../api/types.ts';
 /**
  * Panneau des statistiques de file.
  *
- * TODO(TP4)
+ * TODO(TP2)
  *   - stats === null : <p className="muted">En attente des statistiques…</p>
  *   - Sinon, dans un <div className="queue-panel-grid">, un bloc par mode ('1v1', '2v2') :
  *       <div className="stat" data-testid="queue-1v1"> … </div>
@@ -19,5 +19,5 @@ import type { QueueStats } from '../api/types.ts';
  */
 export function QueueStatsPanel({ stats }: { stats: QueueStats | null }) {
   void stats;
-  return <p className="todo">À implémenter (TP4) : QueueStatsPanel — voir docs/dashboard-react.md</p>;
+  return <p className="todo">À implémenter (TP2) : QueueStatsPanel — voir docs/dashboard-react.md</p>;
 }

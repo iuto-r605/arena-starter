@@ -9,7 +9,7 @@ interface Props {
 /**
  * Tableau du classement en direct.
  *
- * TODO(TP4)
+ * TODO(TP2)
  *   - Si entries est vide : <p className="muted">Aucun joueur pour le moment.</p>
  *   - Sinon un <table className="leaderboard"> : en-tête (Rang, Joueur, Elo, Variation, V/D/N)
  *     puis une ligne <tr> par joueur, TRIÉE PAR RANG croissant.
@@ -26,5 +26,5 @@ interface Props {
 export function LeaderboardTable({ entries, highlightId }: Props) {
   void entries;
   void highlightId;
-  return <p className="todo">À implémenter (TP4) : LeaderboardTable — voir docs/dashboard-react.md</p>;
+  return <p className="todo">À implémenter (TP2) : LeaderboardTable — voir docs/dashboard-react.md</p>;
 }

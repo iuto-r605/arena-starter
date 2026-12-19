@@ -68,7 +68,7 @@ Votre serveur doit autoriser l'origine `http://localhost:8080` (CORS, déjà con
 5. **Résultat** : Elo avant → après, ou « contesté », ou « annulé » (avec la pénalité éventuelle).
 6. À droite : **stats de file** (SSE `/events/queue`) et **classement en direct** (SSE
    `/events/leaderboard`). Avant le TP4 (pas de SSE), le classement est relu toutes les 10 s via
-   `GET /leaderboard` : le client affiche donc le classement dès le TP1.
+   `GET /leaderboard` : le client affiche donc le classement dès le TP2.
 7. En bas : le **journal WebSocket** (← reçu, → envoyé). C'est votre meilleur outil de débogage.
 
 Le client se **reconnecte automatiquement** (1 s, 2 s, 4 s… jusqu'à 10 s) sauf après les fermetures `4000`

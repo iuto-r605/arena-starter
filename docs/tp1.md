@@ -1,17 +1,19 @@
-# TP1 — Domaine, Elo et API REST
+# TP1 — Domaine, Elo et file d'attente
 
 ::: info En bref
-**Durée** : 1h30 · **Briques réutilisées** : TD1 (`computeElo`, squelette TS/ESM), TD2 (Fastify,
-TypeBox, routes → services → repositories) · **Jalon** : le client affiche le classement ;
+**Durée** : 1h30, dont 15 min de marge pour l'installation · **Briques réutilisées** : TD1
+(`computeElo`, squelette TS/ESM, timers) · **Jalon** : votre moteur forme des matchs équilibrés ;
 `pnpm verify tp1` vert.
 :::
 
 ## Objectifs
 
 - Prendre en main le dépôt : scripts, `verify`, client, faux serveur.
-- Écrire le **modèle de domaine** et le calcul d'**Elo en 1v1 et en 2v2**.
-- Exposer une **API REST** conforme au [contrat OpenAPI](./contrat/openapi.yaml) (`docs/contrat/openapi.yaml`), avec un
-  repository **en mémoire** (la base de données arrive au TP2).
+- Écrire le calcul d'**Elo en 1v1 et en 2v2**.
+- Commencer le cœur d'Arena : le **moteur de matchmaking**, avec sa file d'attente et son *tick*.
+
+Tout se fait en **TypeScript pur** : aucune route, aucune base, aucun réseau. L'API arrive au TP2, la
+base de données au TP3 et le temps réel au TP4.
 
 ## Étape 0 — Prise en main (10 min)
 
@@ -23,11 +25,11 @@ pnpm client          # client web sur http://localhost:8080
 ```
 
 Jouez quelques minutes avec le client branché sur le **faux serveur** (`pnpm mock`, voir
-[Outils](./outils)) : c'est le comportement que votre serveur devra reproduire. Arrêtez ensuite le
-mock : à partir de maintenant, le port 3000 est à vous (`pnpm dev`).
+[Outils](./outils)) : c'est le comportement que votre serveur devra reproduire à la fin du TP4.
 
 Parcourez `src/` : `domain/types.ts` contient les types imposés, les autres fichiers des **stubs**
-(`throw new Error('TODO(TP1): …')`). Ne changez pas les signatures fournies.
+(`throw new Error('TODO(TP1): …')`). Ne changez pas les signatures fournies, et laissez pour plus tard
+les `TODO` des autres TP.
 
 ## Étape 1 — Elo (15 min)
 
@@ -42,67 +44,73 @@ Une seule variation, arrondie une seule fois, appliquée à toute l'équipe. Ne 
 variation par joueur.
 :::
 
-## Étape 2 — Architecture (15 min)
+## Étape 2 — Le moteur et ses événements (5 min)
 
-Organisez le serveur **en couches**, comme au TD2 :
+Ouvrez `src/engine/matchmaking-engine.ts`. Le moteur ne manipule que des identifiants de joueurs et des
+Elo. Il prévient le reste du programme en **émettant des événements** :
 
 ```
-routes/         HTTP : schémas TypeBox, codes de statut, format de réponse
-  └─► services/       règles métier (validation d'un match, unicité…)
-        └─► repositories/   accès aux données (interface + implémentation en mémoire)
+     joinQueue / leaveQueue              tick() toutes les tickMs
+              │                                    │
+              ▼                                    ▼
+       ┌─────────────────── MatchmakingEngine ───────────────────┐
+       └──────────────────────────┬──────────────────────────────┘
+                 queue:joined · queue:left · match:found
 ```
 
-- Définissez des **interfaces** de repositories **asynchrones** (`Promise`), pour pouvoir brancher
-  SQLite au TP2 sans toucher aux services.
-- Écrivez les implémentations **en mémoire** (`Map`, `crypto.randomUUID()`).
-- Créez des **erreurs métier** (`NotFoundError`, `ConflictError`, `ValidationError`…) et un
-  `setErrorHandler` qui produit **toujours** le format unique :
+La classe hérite d'`EventEmitter`. Deux méthodes suffisent aujourd'hui :
 
-```json
-{ "error": { "code": "NOT_FOUND", "message": "Joueur introuvable" } }
+```ts
+engine.on('match:found', (m) => console.log(m.matchId)); // s'abonner, depuis l'extérieur
+this.emit('queue:joined', { playerId, mode });           // prévenir, depuis le moteur
 ```
 
-`buildApp(options?)` (dans `src/app.ts`) construit l'application **sans écouter**. Il enregistre déjà
-`@fastify/cors` et `@fastify/websocket` : gardez-les. Instanciez vos repositories et services
-**dans** `buildApp` (deux appels à `buildApp` = deux applications indépendantes).
+`emit` est **synchrone** : les abonnés s'exécutent tout de suite, avant la ligne suivante. Mettez donc
+votre état à jour **avant** d'émettre. Le TD4 reviendra en détail sur les événements.
 
-## Étape 3 — Routes joueurs et classement (25 min)
+Le fichier fourni contient `EngineError`, `EngineOptions` et `DEFAULT_ENGINE_OPTIONS`. Vous pouvez
+découper votre code en plusieurs fichiers dans `src/engine/`.
 
-| Route | Réponse |
-|---|---|
-| `POST /players` `{ name }` | `201 Player` (Elo 1200, compteurs à 0) ; `400 VALIDATION` ; `409 CONFLICT` |
-| `GET /players/:id` | `200 Player` ; `404 NOT_FOUND` |
-| `GET /leaderboard?page=1&pageSize=20` | `200 Page<LeaderboardEntry>` (`pageSize` ≤ 100) |
+## Étape 3 — État et file d'attente (20 min)
 
-`LeaderboardEntry = { rank, id, name, elo, wins, losses, draws }`, trié par Elo décroissant puis nom
-croissant ; `rank` tient compte de la page. Le nom : 2 à 20 caractères parmi `a-z A-Z 0-9 _ -`.
+Choisissez vos structures de données. Il faut pouvoir, rapidement :
 
-Utilisez des **schémas TypeBox** pour `body`, `params`, `querystring` **et les réponses** : Fastify
-valide les entrées et sérialise les sorties (un champ absent du schéma de réponse n'est pas envoyé).
+- savoir si un joueur est en file, dans quelle file, depuis quand ;
+- parcourir une file **dans l'ordre d'arrivée** ;
+- retrouver le match d'un joueur, et les participants d'un match.
 
-## Étape 4 — Matchs et historique (25 min)
+Implémentez `joinQueue`, `leaveQueue`, `getPlayerState`, `getQueueStats` et les événements
+`queue:joined` / `queue:left`. Les erreurs sont des `EngineError` avec un `code`
+(`ALREADY_IN_QUEUE`, `IN_MATCH`, `NOT_IN_QUEUE`). Les pénalités (`PENALIZED`) arrivent au TP4.
+Les règles sont dans [Règles métier §3](./regles-metier#_3-file-d-attente).
 
-| Route | Réponse |
-|---|---|
-| `POST /matches` `{ mode, teamA, teamB, scoreA }` | `201 { match: MatchRecord }` |
-| `GET /players/:id/matches` | `200 MatchRecord[]`, du plus récent au plus ancien |
-| `GET /players/:id/elo-history` | `200 [{ at, elo }]`, point initial (création, 1200) inclus |
-
-`POST /matches` est une saisie manuelle (outil d'administration) : les identifiants d'équipes sont
-des **id de joueurs**. Validation :
-
-- `mode` `1v1` ou `2v2`, taille des équipes cohérente (1 ou 2 joueurs chacune) → sinon `400` ;
-- aucun joueur en double (ni dans une équipe, ni entre les deux) → `400` ;
-- tous les joueurs existent → sinon `404` ;
-- `scoreA` ∈ {0, 0.5, 1} → sinon `400`.
-
-L'enregistrement met à jour l'Elo **et** les compteurs `wins` / `losses` / `draws` de chaque joueur.
-Le `MatchRecord` contient `eloChanges` : `{ [playerId]: { before, after } }`.
-
-::: warning Tout ou rien
-Validez **tout** (existence des joueurs comprise) **avant** de modifier quoi que ce soit. Une requête
-refusée ne doit laisser aucune trace.
+::: tip Le temps
+Utilisez **uniquement** `Date.now()`, `setTimeout` et `setInterval` : les tests les remplacent par une
+horloge simulée (`mock.timers`). Pas de `performance.now()` ni de `new Date()` pour mesurer l'attente.
 :::
+
+## Étape 4 — Le tick (25 min)
+
+`tick()` forme les matchs de chaque file selon [§4 des règles](./regles-metier#_4-le-tick-former-les-matchs) :
+pivot = plus ancien non apparié, tolérance **du pivot**, plus proche en Elo, égalité → plus ancien,
+3 partenaires en 2v2 puis équipes `{a, d}` contre `{b, c}`.
+
+Conseil : écrivez l'algorithme comme une **fonction pure** (entrée : la liste ordonnée des joueurs en
+file et l'heure ; sortie : les groupes formés), testable seule. Vous la réutiliserez telle quelle
+dans un worker au TP5.
+
+`tick()` renvoie une `Promise` (le calcul deviendra asynchrone au TP5) ; `start()` l'appelle toutes
+les `tickMs` avec `setInterval`, `stop()` arrête cet intervalle.
+
+À la formation d'un match, dans cet ordre :
+
+1. retirez les joueurs de la file et enregistrez le match : `getPlayerState` renvoie alors `ready_check` ;
+2. émettez `queue:left` (raison `matched`) pour chaque joueur ;
+3. émettez `match:found` `{ matchId, mode, teamA, teamB, expiresAt }`, avec
+   `expiresAt = Date.now() + readyCheckMs`.
+
+On s'arrête là aujourd'hui. Accepter, refuser et déclarer un résultat viendront au TP4 : laissez
+`accept`, `decline`, `report` et `disconnect` en `TODO(TP4)`.
 
 ## Jalon
 
@@ -111,24 +119,21 @@ pnpm verify tp1
 pnpm typecheck && pnpm lint
 ```
 
-Puis lancez `pnpm dev` et `pnpm client` : créez quelques joueurs depuis le client, saisissez des
-matchs avec `curl` ou l'extension REST de votre éditeur, et vérifiez que le classement s'affiche.
-
 ## Pièges classiques
 
-- **Oublier `await`** devant un appel de repository : la route renvoie `{}` (une promesse sérialisée).
-- **État global** (une `Map` en variable de module) : deux `buildApp()` partagent alors leurs données,
-  et les tests interfèrent entre eux.
 - Calculer l'Elo du 2v2 joueur par joueur au lieu d'utiliser la moyenne d'équipe.
-- Laisser Fastify renvoyer son propre format d'erreur (`{ statusCode, error, message }`) pour les
-  erreurs de validation ou les routes inconnues : pensez aussi à `setNotFoundHandler`.
-- Trier le classement avec `localeCompare` : SQLite (TP2) compare les noms octet par octet ;
-  utilisez une comparaison simple (`a < b`) pour obtenir le même ordre.
+- Retirer un élément d'un tableau **pendant** qu'on le parcourt (indices décalés, joueurs sautés).
+- Utiliser la tolérance du **candidat** au lieu de celle du pivot.
+- Émettre `match:found` **avant** d'avoir mis à jour l'état : un abonné qui appelle `getPlayerState`
+  pendant l'`emit` voit un état incohérent.
+- Oublier `clearInterval` dans `stop()` : le process ne se termine plus.
 
 ## Bonus
 
-- Écrire dès maintenant quelques tests `node:test` (Elo, `app.inject`) dans `test/` : ils seront
-  exigés au TP2.
-- `GET /players?name=…` pour retrouver un joueur par son nom.
-- Valeur d'incertitude à la Glicko (un nouveau joueur bouge beaucoup, un vétéran peu) — à garder
-  derrière une option pour ne pas casser les règles imposées.
+- Écrire dès maintenant quelques tests `node:test` (Elo, fonction d'appariement) dans `test/` : ils
+  seront exigés au TP3.
+- Statistiques par tranche d'Elo (`< 1200`, `1200–1600`, `> 1600`), dans une méthode séparée, sans
+  changer la forme imposée de `getQueueStats`.
+- **Groupes** : deux amis entrent ensemble en 2v2 et sont équilibrés face à deux joueurs solo.
+- Optimiser l'appariement (tri par Elo + recherche dichotomique) en gardant exactement les mêmes
+  résultats que l'algorithme de référence : prouvez-le par un test comparatif sur des files aléatoires.
